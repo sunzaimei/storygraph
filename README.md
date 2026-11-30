@@ -12,15 +12,9 @@ On the bundled synthetic drama (5 episodes, 20 scenes, 7 planted errors plus dec
 
 ## Demo
 
-**Video (~1.5 min):** https://www.youtube.com/watch?v=vUPI0IyLPEo
+**Video (~1.5 min)** — click to watch on YouTube:
 
-Stills, in order:
-
-| | |
-|---|---|
-| ![Title](docs/demo/01-title.png) | ![Continuity report](docs/demo/02-continuity-report.png) |
-| ![Results](docs/demo/03-results.png) | ![Dead-character flag](docs/demo/04-dead-character-flag.png) |
-| ![Writer brief](docs/demo/05-writer-brief.png) | ![How it works](docs/demo/06-how-it-works.png) |
+[![StoryGraph demo video](https://i.ytimg.com/vi/vUPI0IyLPEo/hqdefault.jpg)](https://www.youtube.com/watch?v=vUPI0IyLPEo)
 
 ## Quick start (about 2 minutes)
 
