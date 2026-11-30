@@ -37,6 +37,29 @@ class StoryMemory:
         self.episodes: dict[int, Episode] = {}
         self._write_bible()
 
+    @classmethod
+    def open_readonly(cls, bible: Bible, path: str | Path, data_dir: Path | None = None) -> "StoryMemory":
+        """Open an already-built ``.rl`` store without rebuilding it.
+
+        Uses Relate's native read-only mode (ADR-0136): the store is loaded
+        once and every write and checkpoint is refused by the engine. The
+        script files are read from disk so that flag evidence can still quote
+        the exact line, but the graph itself is never touched.
+        """
+        self = cls.__new__(cls)
+        self.bible = bible
+        self.path = str(path)
+        if not Path(self.path).exists():
+            raise FileNotFoundError(f"no Relate store at {self.path}; run `python run.py` to build it")
+        self.conn = relate.connect(self.path, read_only=True)
+        self.files = {}
+        self.episodes = {}
+        if data_dir is not None:
+            for f in sorted((data_dir / "script").glob("*.txt")) + sorted((data_dir / "incoming").glob("*.txt")):
+                self.files[f.name] = f.read_text(encoding="utf-8").splitlines()
+        return self
+
+
     def _write_bible(self) -> None:
         chars = [{"key": c.name, "role": c.role} for c in self.bible.characters.values()]
         aliases = [{"text": a, "key": c.name} for c in self.bible.characters.values() for a in [c.name, *c.aliases]]

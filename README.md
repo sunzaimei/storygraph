@@ -35,7 +35,8 @@ python run.py --ask "红姐"                          # any alias resolves to on
 python run.py --ask "brief me for the next episode"
 python run.py --ask "explain flag 2"
 python run.py --ingest data/incoming/ep06.txt      # a new episode, checked on arrival
-python -m unittest discover -s tests               # 9 tests
+python mcp_server.py                                # expose the graph to a coding agent over MCP
+python -m unittest discover -s tests               # 12 tests
 ```
 
 ## How it works
@@ -83,10 +84,46 @@ A story's memory belongs with the story. Like a SQLite file sitting next to the 
 
 - `python run.py` rebuilds `data/story.rl` from `data/bible.txt` and `data/script/*.txt`, then runs the checks against it.
 - `python server.py` serves the UI from the same file. "Episode 6 arrives" writes the new episode into it.
+- `python mcp_server.py` opens the same file **read-only** (`relate.connect(..., read_only=True)`) and serves it to a coding agent over MCP — same graph, no risk of a write.
 - The tests use `":memory:"` mode, so they never touch the committed store.
 - To explore the committed graph directly: `python -c "import relate; c = relate.connect('data/story.rl'); print(c.execute('MATCH (c:Character)-[:DIES_IN]->(s) RETURN c.name, s.id').data())"`
 
 **Memory for AI writers:** `writer_brief()` turns the graph into the context an LLM needs before drafting the next episode. Once the episode is written, `check_new_episode()` verifies it against the same memory. That closes the loop: memory feeds the writer, and the checker verifies what comes back.
+
+## Use it from a coding agent (MCP)
+
+A writing or coding agent can query the committed story memory on its own, over [MCP](https://modelcontextprotocol.io). The server opens `data/story.rl` in **Relate's native read-only mode** ([ADR-0136](https://relatedb.ai)): the engine refuses every write and checkpoint, so an agent can explore the whole graph freely and cannot corrupt the memory.
+
+```bash
+pip install -r requirements.txt            # includes the mcp SDK
+python mcp_server.py                        # stdio; defaults to data/story.rl
+```
+
+Register it with Claude Code (or add the equivalent to any MCP client's config):
+
+```bash
+claude mcp add storygraph -- python /ABS/PATH/TO/storygraph/mcp_server.py
+```
+
+```jsonc
+// Claude Desktop / Cursor: claude_desktop_config.json
+{ "mcpServers": {
+    "storygraph": { "command": "python", "args": ["/ABS/PATH/TO/storygraph/mcp_server.py"] }
+} }
+```
+
+Tools exposed (all read-only Cypher under the hood, in [`mcp_server.py`](mcp_server.py)):
+
+| Tool | Returns |
+|---|---|
+| `schema` | the graph schema, so the agent can orient itself |
+| `run_cypher(query)` | read-only openCypher; write clauses are refused |
+| `continuity_report` | the 7 flags, each with the script lines behind it |
+| `character_profile(name)` | any alias → episodes, alive/dead, last seen, outfits, co-stars, open flags |
+| `writer_brief` | the story state to give a writer before the next episode |
+| `explain_flag(id)` | why a flag fired, with evidence and the Cypher |
+
+Now an agent drafting episode 6 can ask *"who is alive and where were they last seen?"* (`writer_brief`) before it writes, and *"did I just contradict anything?"* (`continuity_report`) after — against the same graph the checks use.
 
 ## Script format
 
@@ -105,7 +142,7 @@ EVENT: Old Zhou dies          REF: the night at the harbour
 
 ## AI usage
 
-- **In the product:** with `ANTHROPIC_API_KEY` set, Claude runs the continuity agent as a tool-use loop over read-only Cypher tools; write clauses are rejected. Claude can also convert free-form scripts with `llm_to_breakdown()`. Without a key, a rule-routed agent uses the same tools; the tests and demo video use that mode.
+- **In the product:** with `ANTHROPIC_API_KEY` set, Claude runs the continuity agent as a tool-use loop over read-only Cypher tools; write clauses are rejected. The same tools are exposed over [MCP](#use-it-from-a-coding-agent-mcp) so any coding agent can query the story memory itself. Claude can also convert free-form scripts with `llm_to_breakdown()`. Without a key, a rule-routed agent uses the same tools; the tests and demo video use that mode.
 - **In development:** built with help from Claude (Anthropic) as a coding assistant.
 
 ## Data
