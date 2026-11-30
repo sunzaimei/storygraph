@@ -1,6 +1,6 @@
 """StoryGraph command line.
 
-    python run.py                                  # build memory, print continuity report + eval
+    python run.py                                  # rebuild data/story.rl, print continuity report + eval
     python run.py --ask "红姐"                      # character profile (any alias works)
     python run.py --ask "brief me for the next episode"
     python run.py --ask "explain flag 2"
@@ -22,7 +22,7 @@ ROOT = Path(__file__).parent
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=str(ROOT / "data"))
-    ap.add_argument("--db", default=str(ROOT / "out" / "story.rl"), help="Relate store (.rl file)")
+    ap.add_argument("--db", default=str(ROOT / "data" / "story.rl"), help="Relate store (.rl file)")
     ap.add_argument("--out", default=str(ROOT / "out"))
     ap.add_argument("--ask", action="append", default=[])
     ap.add_argument("--ingest", help="add one new episode and show the problems it introduces")

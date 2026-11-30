@@ -2,5 +2,4 @@ out/
 __pycache__/
 .venv/
 docs/video/
-*.rl
 .env

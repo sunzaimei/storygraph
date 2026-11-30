@@ -112,7 +112,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--data", default=str(ROOT / "data"))
-    ap.add_argument("--db", default=str(ROOT / "out" / "story.rl"))
+    ap.add_argument("--db", default=str(ROOT / "data" / "story.rl"))
     args = ap.parse_args()
     load(Path(args.data), Path(args.db))
     print(f"StoryGraph demo on http://localhost:{args.port}  (agent: {STATE['agent'].mode})")

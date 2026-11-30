@@ -1,4 +1,4 @@
-# StoryGraph
+# StoryGraph – Plot-Hole Radar
 
 **Continuity memory for 漫剧 (short drama) scripts, built on [Relate](https://relatedb.ai).**
 
@@ -15,10 +15,10 @@ On the bundled synthetic drama (5 episodes, 20 scenes, 7 planted errors plus dec
 Python 3.10+ on macOS, Linux or Windows.
 
 ```bash
-git clone <this repo> && cd storygraph
+git clone https://github.com/sunzaimei/storygraph.git && cd storygraph
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt                        # just relate-db
-python run.py                                          # builds out/story.rl, prints the continuity report + eval
+python run.py                                          # rebuilds data/story.rl, prints the continuity report + eval
 python server.py                                       # UI at http://localhost:8765
 ```
 
@@ -69,7 +69,16 @@ flowchart LR
 | `dangling_callback` | A callback to an event that never happens |
 | `unknown_character` | A name not in the bible, with a "did you mean" suggestion |
 
-**Why Relate:** it's embedded (one `.rl` file, no server), runs openCypher in-process, and is fast enough to re-check the whole series every time an episode is saved. Story memory lives next to the writing tool, the way SQLite would.
+## How it uses Relate
+
+**Mode: single file** — the persistent store is [`data/story.rl`](data/story.rl), committed to this repo (53 nodes, 149 relationships).
+
+A story's memory belongs with the story. Like a SQLite file sitting next to the scripts, a single `.rl` file can be versioned with the episodes, copied between writers, and opened with no server. `relate.connect("data/story.rl")` gives the continuity checks and the agent openCypher in-process. That's fast enough to rebuild and re-check the whole series every time an episode is saved.
+
+- `python run.py` rebuilds `data/story.rl` from `data/bible.txt` and `data/script/*.txt`, then runs the checks against it.
+- `python server.py` serves the UI from the same file. "Episode 6 arrives" writes the new episode into it.
+- The tests use `":memory:"` mode, so they never touch the committed store.
+- To explore the committed graph directly: `python -c "import relate; c = relate.connect('data/story.rl'); print(c.execute('MATCH (c:Character)-[:DIES_IN]->(s) RETURN c.name, s.id').data())"`
 
 **Memory for AI writers:** `writer_brief()` turns the graph into the context an LLM needs before drafting the next episode. Once the episode is written, `check_new_episode()` verifies it against the same memory. That closes the loop: memory feeds the writer, and the checker verifies what comes back.
 
