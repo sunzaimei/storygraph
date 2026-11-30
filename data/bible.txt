@@ -1,0 +1,7 @@
+# Character bible: "The Jade Bracelet" (玉镯), a synthetic 漫剧 written for this demo
+# name | aka: aliases | role
+Lin Xiaohong | aka: Xiaohong, Hong-jie, 红姐, Red Lady | lead, pawnbroker's apprentice
+Chen Yu | aka: 陈宇, Detective Chen | detective
+Old Zhou | aka: 周伯, Uncle Zhou, Zhou Fu | pawn shop owner
+Madam Su | aka: 苏太太, Su Wanru | antagonist
+A-Mei | aka: 阿美, Ah Mei | maid at Su Mansion

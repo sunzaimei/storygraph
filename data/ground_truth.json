@@ -1,0 +1,9 @@
+[
+  {"type": "timeline_clash", "key": "Chen Yu|DAY 3 EVENING", "note": "Tea house (2.2) and police station (2.3) at the same time"},
+  {"type": "unknown_character", "key": "Chen Yo", "note": "Typo for Chen Yu in 2.4: would create a phantom character"},
+  {"type": "callback_before_event", "key": "the engagement party", "note": "Referenced in 2.1, but the party happens in 3.1"},
+  {"type": "outfit_continuity", "key": "Lin Xiaohong|3.4", "note": "Red qipao in 3.3, white blouse in continuous 3.4"},
+  {"type": "dead_character", "key": "Old Zhou", "note": "Dies in 3.2, speaks in 4.3 (4.1 is a flashback and is fine)"},
+  {"type": "destroyed_prop", "key": "jade bracelet", "note": "Shattered in 4.2, worn again in 5.2"},
+  {"type": "dangling_callback", "key": "the fire at the harbour", "note": "Referenced in 5.1, never happens"}
+]

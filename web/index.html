@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StoryGraph Continuity</title>
+<script src="/vendor/vis-network.min.js"></script>
+<style>
+  :root {
+    --bg: #f7f3ec; --panel: #fffdf9; --ink: #221c1a; --muted: #75695f; --line: #e7dfd3;
+    --jade: #1f7a5c; --red: #b8322a; --amber: #b7791f; --slate: #64748b; --hl: #ffeeb3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); height: 100vh; display: flex; flex-direction: column;
+         font: 13px/1.45 system-ui, -apple-system, "Segoe UI", "Noto Sans CJK SC", "PingFang SC", sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 16px; margin: 0; white-space: nowrap; letter-spacing: -.01em; }
+  header h1 b { color: var(--red); font-weight: 700; }
+  header h1 span { color: var(--muted); font-weight: 400; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; justify-content: flex-end; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .chip b { color: var(--ink); }
+  .chip.win { border-color: var(--jade); color: var(--jade); }
+  main { flex: 1 1 0; display: grid; grid-template-columns: 320px 1fr 390px; grid-template-rows: 100%; min-height: 0; overflow: hidden; }
+  section { display: flex; flex-direction: column; min-height: 0; overflow: hidden; border-right: 1px solid var(--line); }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line); background: var(--panel); font-weight: 600; }
+  .head small { font-weight: 400; color: var(--muted); }
+  .scroll { overflow: auto; flex: 1; padding: 10px; }
+  button { font: inherit; border: 1px solid var(--jade); background: var(--jade); color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--jade); }
+  .flag { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--slate); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; cursor: pointer; }
+  .flag:hover, .flag.active { box-shadow: 0 0 0 2px var(--jade) inset; }
+  .flag.s3 { border-left-color: var(--red); } .flag.s2 { border-left-color: var(--amber); }
+  .flag .t { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .flag .d { margin-top: 2px; }
+  .flag.new { animation: pop 1.1s ease 3; }
+  @keyframes pop { 50% { background: var(--hl); } }
+  #graph { flex: 1 1 0; min-height: 0; overflow: hidden; background: var(--panel); }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; padding: 7px 12px; color: var(--muted); border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; }
+  .sw { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; border-radius: 2px; }
+  .right { display: grid; grid-template-rows: 1fr 1.1fr; border-right: 0; }
+  .script { font: 12px/1.55 ui-monospace, Menlo, Consolas, "Noto Sans Mono CJK SC", monospace; }
+  .ln { display: grid; grid-template-columns: 26px 1fr; padding: 0 4px; border-radius: 3px; white-space: pre-wrap; }
+  .ln i { color: var(--muted); font-style: normal; }
+  .ln.scene { font-weight: 700; margin-top: 6px; }
+  .ln.meta { color: #6b4f3a; }
+  .ln.action { color: var(--muted); font-style: italic; }
+  .ln.hit { background: var(--hl); }
+  .msg { margin-bottom: 10px; }
+  .msg.q { font-weight: 600; }
+  .msg.a { white-space: pre-wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  details { margin-top: 6px; color: var(--muted); font-size: 11px; }
+  details pre { white-space: pre-wrap; font: 11px ui-monospace, Menlo, monospace; background: #f2ece2; padding: 6px; border-radius: 6px; color: var(--ink); }
+  .sugg { display: flex; gap: 6px; flex-wrap: wrap; padding: 6px 10px 6px; background: var(--panel); border-top: 1px solid var(--line); }
+  .sugg button { font-size: 12px; padding: 2px 8px; }
+  .ask { display: flex; gap: 6px; padding: 0 10px 8px; background: var(--panel); }
+  .ask input { flex: 1; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+  #caption { position: fixed; left: 607px; top: 112px; transform: translateX(-50%); width: 540px; background: rgba(34,28,26,.9); color: #fff;
+             font-size: 17px; padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .3s; pointer-events: none; text-align: center; }
+  #caption.on { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1><b>StoryGraph</b> <span>· continuity memory for 漫剧 scripts · built on Relate</span></h1>
+  <div class="chips" id="chips"></div>
+</header>
+<main>
+  <section>
+    <div class="head">Continuity report <button id="ingest" class="ghost">＋ Episode 6 arrives</button></div>
+    <div class="scroll" id="queue"></div>
+  </section>
+  <section>
+    <div class="head">Story memory <small id="gstat"></small></div>
+    <div id="graph"></div>
+    <div class="legend">
+      <span><span class="sw" style="background:#3f3a36;border-radius:50%"></span>Character</span>
+      <span><span class="sw" style="background:#d9cfc1"></span>Scene (rows = episodes)</span>
+      <span><span class="sw" style="background:#fff;border:1px dashed #75695f"></span>Flashback</span>
+      <span><span class="sw" style="background:#1f7a5c;transform:rotate(45deg)"></span>Prop / event</span>
+      <span><span class="sw" style="background:#fff;border:2px solid #b8322a"></span>Flagged</span>
+    </div>
+  </section>
+  <section class="right">
+    <div style="display:flex;flex-direction:column;min-height:0;border-bottom:1px solid var(--line)">
+      <div class="head"><span id="doctitle">Script</span><small id="docsub"></small></div>
+      <div class="scroll script" id="doc"><div style="color:var(--muted)">Pick a flag to see the script lines behind it.</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;min-height:0">
+      <div class="head">Ask the continuity agent <small id="mode"></small></div>
+      <div class="scroll" id="chat"></div>
+      <div class="sugg">
+        <button class="ghost" data-q="Brief me for the next episode">Brief me for ep. 6</button>
+        <button class="ghost" data-q="红姐">红姐</button>
+        <button class="ghost" data-q="Explain flag 2">Explain flag 2</button>
+      </div>
+      <form class="ask" id="askform"><input id="q" placeholder="Ask about a character (any alias), a flag, or type Cypher"><button>Ask</button></form>
+    </div>
+  </section>
+</main>
+<div id="caption"></div>
+<script>
+const EP = ['#c7583c', '#c08a2c', '#4d8a5a', '#3f7bb0', '#7b5ea7', '#b23a68'];
+const CHAR = ['#b8322a', '#2f6db0', '#7a5230', '#5b3f8c', '#1f7a5c', '#8a8a8a'];
+let state, network, nodesDS, edgesDS, baseEdge = {};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+window.caption = t => { const c = $('#caption'); if (t) c.textContent = t; c.classList.toggle('on', !!t); };
+const api = (p, b) => fetch(p, b ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) } : {}).then(r => r.json());
+
+function chips() {
+  const s = state.stats, m = state.eval.story_memory, b = state.eval.per_scene_baseline;
+  $('#chips').innerHTML = [`<b>${s.episodes}</b> episodes`, `<b>${s.scenes}</b> scenes`, `<b>${s.characters}</b> characters`,
+    `<b>${s.aliases_used}</b> aliases resolved`, `<b>${s.facts}</b> facts`].map(x => `<span class="chip">${x}</span>`).join('') +
+    (m ? `<span class="chip win">caught <b>${m.caught}/${m.planted}</b> planted errors · scene-by-scene ${b.caught}/${b.planted}</span>` : '');
+  $('#mode').textContent = state.agent_mode === 'claude' ? '· Claude + tools' : '· offline mode (no API key)';
+}
+
+function queue(newKeys = []) {
+  $('#queue').innerHTML = state.flags.map(f => `
+    <div class="flag s${f.severity} ${newKeys.includes(f.key) ? 'new' : ''}" data-id="${f.id}">
+      <div class="t">#${f.id} · ${f.type.replaceAll('_', ' ')}</div><div class="d">${esc(f.detail)}</div></div>`).join('');
+  document.querySelectorAll('.flag').forEach(el => el.onclick = () => selectFlag(+el.dataset.id));
+}
+
+async function drawGraph() {
+  const g = await api('/api/graph');
+  const chars = g.nodes.filter(n => n.kind === 'character'), side = g.nodes.filter(n => n.kind === 'prop' || n.kind === 'event');
+  const color = {}; chars.forEach((c, i) => color[c.id] = c.unknown ? '#9a9a9a' : CHAR[i % CHAR.length]);
+  nodesDS = new vis.DataSet(g.nodes.map(n => {
+    if (n.kind === 'scene') return { id: n.id, label: n.label, title: n.title, shape: 'box', x: (n.idx - 1) * 105 - 40, y: (n.ep - 1) * 80 - 230,
+      color: { background: n.flashback ? '#fff' : EP[(n.ep - 1) % 6], border: n.flagged ? '#b8322a' : EP[(n.ep - 1) % 6],
+        highlight: { background: n.flashback ? '#fff' : EP[(n.ep - 1) % 6], border: '#221c1a' } },
+      borderWidth: n.flagged ? 3 : 1, shapeProperties: { borderDashes: n.flashback ? [4, 3] : false },
+      font: { color: n.flashback ? '#555' : '#fff', size: 17, face: 'system-ui', bold: true }, margin: 8, widthConstraint: { minimum: 44 } };
+    if (n.kind === 'character') { const i = chars.indexOf(n); return { id: n.id, label: n.label, title: n.title, shape: 'dot', size: 13,
+      x: -290, y: i * 80 - 230, color: { background: color[n.id], border: n.unknown ? '#b8322a' : color[n.id], highlight: { background: color[n.id], border: '#221c1a' } }, borderWidth: n.unknown ? 3 : 1,
+      shapeProperties: { borderDashes: n.unknown ? [3, 3] : false }, font: { size: 16, color: '#221c1a', face: 'system-ui' } }; }
+    const i = side.indexOf(n);
+    return { id: n.id, label: n.label, title: n.title, shape: 'diamond', size: 9, x: 400, y: i * 80 - 230,
+      color: { background: n.kind === 'prop' ? '#1f7a5c' : '#b7791f', border: '#fff' }, font: { size: 15, color: '#3a312c' } };
+  }));
+  edgesDS = new vis.DataSet(g.edges.map((e, i) => {
+    let c = '#cfc6b8', w = 1, dashes = false, arrows;
+    if (e.kind === 'NEXT') { c = '#b9ae9f'; arrows = 'to'; }
+    else if (e.kind === 'APPEARS_IN' || e.kind === 'WEARS' || e.kind === 'DIES_IN') { c = color[e.from]; if (e.kind === 'DIES_IN') { w = 3; dashes = [2, 3]; } }
+    else if (e.kind === 'DESTROYED') { c = '#b8322a'; w = 3; }
+    else if (e.kind === 'CALLS_BACK') { c = '#b7791f'; dashes = [5, 4]; arrows = 'to'; }
+    else { c = e.kind === 'SEEN_IN' ? '#1f7a5c' : '#b7791f'; }
+    const op = e.kind === 'NEXT' ? 0.6 : 0.28;
+    baseEdge[i] = { color: { color: c, opacity: op }, width: w };
+    return { id: i, from: e.from, to: e.to, kind: e.kind, arrows, dashes, width: w, color: { color: c, opacity: op },
+             smooth: { type: e.kind === 'NEXT' ? 'curvedCW' : 'continuous', roundness: e.kind === 'NEXT' ? 0.15 : 0.3 } };
+  }));
+  if (network) network.destroy();
+  network = new vis.Network($('#graph'), { nodes: nodesDS, edges: edgesDS }, {
+    physics: false, interaction: { hover: true, tooltipDelay: 100, selectConnectedEdges: false }, edges: { selectionWidth: 0 } });
+  network.fit({ animation: false }); network.moveTo({ scale: network.getScale() * 0.93 }); window._home = { position: network.getViewPosition(), scale: network.getScale() };
+  network.on('click', p => { const id = p.nodes[0]; if (!id) { undim(); return; }
+    if (id.startsWith('S:')) { const n = g.nodes.find(x => x.id === id); showScript(n.file, [], id.slice(2)); } });
+  $('#gstat').textContent = `· ${g.nodes.length} nodes, ${g.edges.length} relationships`;
+  window._g = g;
+}
+
+function dim(focus) {
+  const F = new Set(focus);
+  nodesDS.update(nodesDS.get().map(n => ({ id: n.id, opacity: F.has(n.id) ? 1 : 0.18 })));
+  edgesDS.update(edgesDS.get().map(e => ({ id: e.id, color: { ...baseEdge[e.id].color, opacity: F.has(e.from) && F.has(e.to) ? 0.95 : 0.05 },
+    width: F.has(e.from) && F.has(e.to) ? Math.max(2.5, baseEdge[e.id].width) : baseEdge[e.id].width })));
+}
+function undim() {
+  nodesDS.update(nodesDS.get().map(n => ({ id: n.id, opacity: 1 })));
+  edgesDS.update(edgesDS.get().map(e => ({ id: e.id, ...baseEdge[e.id] })));
+  document.querySelectorAll('.flag').forEach(el => el.classList.remove('active'));
+  network.unselectAll();
+}
+
+async function showScript(file, evidence, sceneId) {
+  const d = await api('/api/episode?file=' + encodeURIComponent(file));
+  if (d.error) return;
+  $('#doctitle').textContent = d.lines[0]; $('#docsub').textContent = file;
+  const hits = new Set(evidence.filter(e => e.file === file).map(e => e.line));
+  $('#doc').innerHTML = d.lines.map((t, i) => {
+    const cls = /^SCENE/.test(t) ? 'scene' : /^(CAST|OUTFIT|PROPS|EVENT|REF):/.test(t) ? 'meta' : /^\(/.test(t) ? 'action' : '';
+    return `<div class="ln ${cls} ${hits.has(i + 1) ? 'hit' : ''}" data-l="${i + 1}" ${cls === 'scene' ? `data-s="${t.split(' ')[1]}"` : ''}><i>${i + 1}</i><span>${esc(t)}</span></div>`;
+  }).join('');
+  const target = $('#doc .hit') || (sceneId && $(`#doc [data-s="${sceneId}"]`));
+  if (target) $('#doc').scrollTop = target.offsetTop - $('#doc').offsetTop - 40;
+}
+
+function selectFlag(id) {
+  const f = state.flags.find(x => x.id === id);
+  document.querySelectorAll('.flag').forEach(el => el.classList.toggle('active', +el.dataset.id === id));
+  const focus = f.scenes.map(s => 'S:' + s);
+  const k = f.key.split('|')[0];
+  ['C:', 'P:', 'E:'].forEach(p => { if (nodesDS.get(p + k)) focus.push(p + k); });
+  dim(focus);
+  network.selectNodes(focus.filter(x => nodesDS.get(x)));
+  const ev = f.evidence; const files = [...new Set(ev.map(e => e.file))];
+  showScript(files[files.length - 1], ev);
+  if (files.length > 1) setTimeout(() => showScript(files[0], ev), 1800);
+}
+
+async function ask(q) {
+  const chat = $('#chat');
+  chat.insertAdjacentHTML('beforeend', `<div class="msg q">${esc(q)}</div><div class="msg a">…</div>`);
+  const r = await api('/api/ask', { q });
+  const el = chat.lastElementChild;
+  el.innerHTML = esc(r.answer) + (r.cypher && r.cypher.length ? `<details><summary>${r.cypher.length} Cypher quer${r.cypher.length > 1 ? 'ies' : 'y'} on Relate</summary>${r.cypher.map(c => `<pre>${esc(c.cypher)}</pre>`).join('')}</details>` : '');
+  chat.scrollTop = el.previousElementSibling.offsetTop - chat.offsetTop - 6;
+}
+
+async function refresh(newKeys) { state = await api('/api/state'); chips(); queue(newKeys); }
+
+$('#askform').onsubmit = e => { e.preventDefault(); const q = $('#q').value.trim(); if (q) { ask(q); $('#q').value = ''; } };
+document.querySelectorAll('.sugg button').forEach(b => b.onclick = () => ask(b.dataset.q));
+$('#ingest').onclick = async () => {
+  const file = (state.incoming || [])[0]; if (!file) return;
+  const r = await api('/api/ingest', { file });
+  const before = new Set(state.flags.map(f => f.type + f.key));
+  await refresh(); await drawGraph();
+  const fresh = state.flags.filter(f => !before.has(f.type + f.key));
+  queue(fresh.map(f => f.key));
+  $('#chat').insertAdjacentHTML('beforeend', `<div class="msg q">New: Episode ${r.episode} "${esc(r.title)}"</div><div class="msg a">Checked ${r.scenes} scenes against story memory. ${fresh.length ? 'New problem: ' + esc(fresh.map(f => f.detail).join('; ')) : 'No new problems.'}</div>`);
+  if (fresh[0]) selectFlag(fresh[0].id);
+  $('#ingest').disabled = true; $('#ingest').textContent = 'Episode 6 added';
+};
+refresh().then(drawGraph);
+</script>
+</body>
+</html>
