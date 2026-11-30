@@ -10,6 +10,18 @@ On the bundled synthetic drama (5 episodes, 20 scenes, 7 planted errors plus dec
 
 ![StoryGraph demo](docs/screenshot.png)
 
+## Demo
+
+**Video (~1.5 min):** [`docs/demo/storygraph-demo-draft.mp4`](docs/demo/storygraph-demo-draft.mp4)
+
+Stills, in order:
+
+| | |
+|---|---|
+| ![Title](docs/demo/01-title.png) | ![Continuity report](docs/demo/02-continuity-report.png) |
+| ![Results](docs/demo/03-results.png) | ![Dead-character flag](docs/demo/04-dead-character-flag.png) |
+| ![Writer brief](docs/demo/05-writer-brief.png) | ![How it works](docs/demo/06-how-it-works.png) |
+
 ## Quick start (about 2 minutes)
 
 Python 3.10+ on macOS, Linux or Windows.
