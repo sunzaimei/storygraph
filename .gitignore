@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 docs/video/
 .env
+docs/demo/*.mp4

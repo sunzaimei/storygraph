@@ -38,4 +38,4 @@ relate-db, Cypher, Python, Claude (Anthropic API), vis-network, Playwright
 ## AI tools used (required statement)
 Claude (Anthropic) runs the optional continuity agent and script converter when `ANTHROPIC_API_KEY` is set. Judges supply their own key; offline mode needs none. Claude was also used as a coding assistant to build the project.
 
-**Links:** GitHub https://github.com/sunzaimei/storygraph (topic: `relate`) · Video [YouTube/Vimeo link, public, ≤2 min]
+**Links:** GitHub https://github.com/sunzaimei/storygraph (topic: `relate`) · Video https://www.youtube.com/watch?v=vUPI0IyLPEo

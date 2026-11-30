@@ -12,7 +12,7 @@ On the bundled synthetic drama (5 episodes, 20 scenes, 7 planted errors plus dec
 
 ## Demo
 
-**Video (~1.5 min):** [`docs/demo/storygraph-demo-draft.mp4`](docs/demo/storygraph-demo-draft.mp4)
+**Video (~1.5 min):** https://www.youtube.com/watch?v=vUPI0IyLPEo
 
 Stills, in order:
 
